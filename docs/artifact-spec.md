@@ -30,7 +30,7 @@ This list is a result of the design, not a target for it. Every item is there be
   - Soft close (a late bid extends the auction).
   - A per-user bid rate limit in Redis.
   - An admin "create auction" page (otherwise auctions come from a seed script).
-  - The optional Go bid-storm CLI (roadmap).
+  - The optional Go bid-storm CLI (built as its own repo: https://github.com/djwirz/bid-storm).
 - **Non-goals (on purpose):**
   - Real money or live mode.
   - Proxy or maximum bidding.

@@ -229,7 +229,7 @@ Ordering note: commit order, not click order, decides ties. A bidder who clicked
 5. **Ops:** the alerts in §8 exist and each has been fired once on purpose. `docs/runbook.md` covers each one, and the budget alarm existed before the first deploy.
 6. **Record:** ADRs for every expensive decision, and each PR says how AI was used and what it got wrong.
 
-Stretch: soft close, proxy bidding (a superseding ADR), and the Go bid-storm CLI.
+Stretch: soft close and proxy bidding (a superseding ADR). The Go bid-storm CLI was also planned here; it was built as its own repo, https://github.com/djwirz/bid-storm.
 
 ## 12. Proposed slice plan (one PR each, after this spec)
 1. **Local foundation:**

@@ -3,7 +3,7 @@
 Real-time auctions where a bid counts only once a Stripe test-mode authorization hold covers it. Bids are ordered in a Postgres transaction, every bidder sees updates live, and a load test proves the ordering holds under near-simultaneous bids. Use they/them for Dan.
 
 ## Status
-All slices of v1 are built: the spec and ADRs 0001–0007, slices 1 through 6b (PRs #1–#11) and slice 7 (demo polish: rolling demo rounds, the README GIF, the case study). What's next is §11's stretch: soft close, proxy bidding, the Go bid-storm CLI. Open questions in spec §13 are all settled. The judgment behind the project is in `docs/artifact-spec.md`.
+All slices of v1 are built: the spec and ADRs 0001–0007, slices 1 through 6b (PRs #1–#11) and slice 7 (demo polish: rolling demo rounds, the README GIF, the case study). The Go bid-storm CLI was built as its own repo, https://github.com/djwirz/bid-storm. What's left of §11's stretch: soft close, proxy bidding. Open questions in spec §13 are all settled. The judgment behind the project is in `docs/artifact-spec.md`.
 
 ## Commands
 - Node 26 (`.nvmrc`), pnpm via corepack. `docker compose up -d --wait` for Postgres and Redis.

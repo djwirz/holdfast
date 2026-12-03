@@ -10,6 +10,8 @@ Two bidders, two browsers, two server instances, real Stripe test-mode card hold
 
 **Status:** v1 is complete: every acceptance criterion in [spec §11](docs/spec.md#11-acceptance-criteria-v1-done-depth-3) is met. Deployed on Railway with two replicas ([docs/deploy.md](docs/deploy.md)), traced and alerted ([docs/runbook.md](docs/runbook.md)). Design: [docs/spec.md](docs/spec.md) and [docs/adr/](docs/adr/). How it was built: [docs/case-study.md](docs/case-study.md).
 
+Holdfast has a second implementation, [holdfast-ex](https://github.com/djwirz/holdfast-ex): the same problem in Elixir/OTP, built to the same HTTP and SSE contract and running Holdfast's page and storm unchanged. [bid-storm](https://github.com/djwirz/bid-storm) records a storm against both from outside, and its [comparison page](https://bid-storm.pages.dev/comparison) reports seven recordings, six usable, with no winner claimed: it is one laptop and few runs.
+
 ## Correct under load
 
 ![Bid outcomes over time for 3,000 near-simultaneous bids at one auction; the invariant checker found 0 violations](docs/load/storm.svg)
