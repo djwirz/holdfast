@@ -76,4 +76,4 @@ The pattern is consistent. The mistakes clustered where knowledge of an outside 
 From the spec's stretch goals:
 - **Soft close:** a bid in the final moments extends the auction. It touches the bid transaction and invariant 3, so it deserves its own slice and tests.
 - **Proxy bidding:** a maximum the system bids up to on your behalf, which would need an ADR superseding one PaymentIntent per bid.
-- **A Go bid-storm CLI,** for load runs from outside the Node toolchain.
+- **A Go bid-storm CLI** is built, as its own repo: [bid-storm](https://github.com/djwirz/bid-storm), for load runs from outside the Node toolchain.
