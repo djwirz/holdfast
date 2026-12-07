@@ -1,9 +1,10 @@
 # The demo's image (ADR 0007). Node runs the server's TypeScript directly through type
 # stripping, as it does locally, so only the page needs a build. Nothing here is specific
 # to Railway: the same image runs on any container host.
-ARG NODE_IMAGE=node:26-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc
+# One literal FROM line: Dependabot can't read an image named through an ARG.
+FROM node:26-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS base
 
-FROM ${NODE_IMAGE} AS build
+FROM base AS build
 WORKDIR /app
 # Node 26 no longer ships corepack; a pinned one installs pnpm at the version package.json names.
 RUN npm install -g corepack@0.36.0 && corepack enable
@@ -17,7 +18,7 @@ COPY shared/ shared/
 COPY web/ web/
 RUN pnpm --filter @holdfast/web build
 
-FROM ${NODE_IMAGE} AS deps
+FROM base AS deps
 WORKDIR /app
 RUN npm install -g corepack@0.36.0 && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -26,7 +27,7 @@ COPY server/package.json server/
 # Production dependencies of the server and what it uses from the workspace, nothing else.
 RUN pnpm install --frozen-lockfile --prod --filter @holdfast/server...
 
-FROM ${NODE_IMAGE}
+FROM base
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=deps --chown=node:node /app ./
