@@ -2,7 +2,7 @@
 # stripping, as it does locally, so only the page needs a build. Nothing here is specific
 # to Railway: the same image runs on any container host.
 # One literal FROM line: Dependabot can't read an image named through an ARG.
-FROM node:26-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS base
+FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS base
 
 FROM base AS build
 WORKDIR /app
