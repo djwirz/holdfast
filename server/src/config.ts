@@ -49,16 +49,16 @@ const ConfigSchema = z
     DEMO_ROUNDS: flag,
   })
   .refine((c) => !c.DEV_SIGN_IN || c.NODE_ENV !== 'production', {
-    message: 'DEV_SIGN_IN is only allowed in development and test',
+    error: 'DEV_SIGN_IN is only allowed in development and test',
     path: ['DEV_SIGN_IN'],
   })
   .refine((c) => !c.FAKE_PAYMENTS_URL || c.NODE_ENV !== 'production', {
-    message: 'the Stripe fake is for development, tests and load only',
+    error: 'the Stripe fake is for development, tests and load only',
     path: ['FAKE_PAYMENTS_URL'],
   })
   // Session cookies are Secure only on https, so production must be served over it.
   .refine((c) => c.NODE_ENV !== 'production' || c.APP_ORIGIN.startsWith('https://'), {
-    message: 'must be https:// in production',
+    error: 'must be https:// in production',
     path: ['APP_ORIGIN'],
   });
 
