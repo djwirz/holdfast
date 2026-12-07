@@ -1,0 +1,54 @@
+# Monthly, grouped version updates. Railway deploys main once CI passes, so every merged
+# bump ships. Runtimes are held on purpose: their major versions are ignored here and
+# change by hand.
+version: 2
+updates:
+  # The pnpm workspace: one lockfile at the root covers shared, server and web.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    # Majors are left out of the group, so one that breaks can't hold up the rest.
+    groups:
+      npm-minor-and-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      # Types follow the runtime: Node 26 (.nvmrc).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  # Actions are pinned to commit SHAs; Dependabot keeps the pin and its version comment.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      docker:
+        patterns: ['*']
+    ignore:
+      # Node 26, as in .nvmrc.
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      compose:
+        patterns: ['*']
+    ignore:
+      # The same majors are named in CI and Testcontainers, and run on Railway.
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
+      - dependency-name: redis
+        update-types: ['version-update:semver-major']
