@@ -3,7 +3,7 @@
 # change by hand.
 version: 2
 updates:
-  # The pnpm workspace: one lockfile at the root covers shared, server and web.
+  # The pnpm workspace: one lockfile at the root covers shared and server.
   - package-ecosystem: npm
     directory: /
     schedule:

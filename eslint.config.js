@@ -22,8 +22,4 @@ export default tseslint.config(
     files: ['**/*.js'],
     ...tseslint.configs.disableTypeChecked,
   },
-  {
-    files: ['web/**/*.{ts,tsx}'],
-    languageOptions: { globals: { ...globals.browser } },
-  },
 );

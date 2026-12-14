@@ -6,7 +6,7 @@ export default defineConfig({
       {
         test: {
           name: 'unit',
-          include: ['shared/src/**/*.test.ts', 'server/src/**/*.test.ts', 'web/src/**/*.test.ts'],
+          include: ['shared/src/**/*.test.ts', 'server/src/**/*.test.ts'],
         },
       },
       {
@@ -20,6 +20,15 @@ export default defineConfig({
           // Starting a Postgres container takes a while on a cold Docker.
           hookTimeout: 120_000,
           testTimeout: 30_000,
+        },
+      },
+      {
+        // A running deploy, after each one and by hand: SMOKE_URL=https://… pnpm test:smoke.
+        test: {
+          name: 'smoke',
+          include: ['scripts/**/*.smoke.ts'],
+          testTimeout: 30_000,
+          retry: 1,
         },
       },
       {

@@ -6,9 +6,6 @@ node_modules/
 dist/
 build/
 coverage/
-playwright-report/
-test-results/
 *.log
 *.tsbuildinfo
-e2e/dist/
 scripts/dist/

@@ -13,7 +13,10 @@ const ConfigSchema = z
     PORT: z.coerce.number().int().min(0).max(65_535).default(3000),
     DATABASE_URL: z.string().min(1),
     REDIS_URL: z.string().min(1),
-    /** The browser origin state-changing requests must come from (spec §9). */
+    /**
+     * The UI's origin: state-changing requests must come from it (spec §9), and a browser
+     * asking the API for a page is sent there.
+     */
     APP_ORIGIN: z.url(),
     /** Keys bidder aliases; at least 32 characters. */
     SESSION_SECRET: z.string().min(32),
@@ -31,8 +34,6 @@ const ConfigSchema = z
     GITHUB_CLIENT_ID: z.string().optional(),
     GITHUB_CLIENT_SECRET: z.string().optional(),
     DEV_SIGN_IN: flag,
-    /** The built page to serve from the server itself (production); unset locally. */
-    WEB_DIST: z.string().min(1).optional(),
     /** The shared Stripe fake (payments/fake-server.ts) for multi-instance local runs and load. */
     FAKE_PAYMENTS_URL: z
       .url()

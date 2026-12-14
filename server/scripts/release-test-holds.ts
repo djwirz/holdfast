@@ -1,7 +1,7 @@
 // Releases test-mode holds left open by a by-hand test run, by auction id: the card E2E
-// (e2e/stripe.spec.ts) bids on auctions it seeds and stops the servers before they close.
-// Only intents in requires_capture whose metadata names one of the given auctions are
-// canceled. Test keys only.
+// (holdfast-web's e2e/stripe.spec.ts) bids on auctions it seeds and stops the servers
+// before they close. Only intents in requires_capture whose metadata names one of the given
+// auctions are canceled. Test keys only.
 //
 //   node scripts/release-test-holds.ts <auctionId> [auctionId…]
 import { existsSync, readFileSync } from 'node:fs';

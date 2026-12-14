@@ -4,9 +4,9 @@ Real-time auctions where a bid counts only once a Stripe authorization hold cove
 
 ![Two bidders in two browsers bid on the same auction; each bid appears live on the other page, until the auction ends and one wins](docs/demo.gif)
 
-Two bidders, two browsers, two server instances, real Stripe test-mode card holds. Each bid shows up live on the other page, and at the close Stripe's own record is checked: every losing hold released, the winner's captured. Recorded locally by `pnpm demo:gif`, which fails if that check fails.
+Two bidders, two browsers, two server instances, real Stripe test-mode card holds. Each bid shows up live on the other page, and at the close Stripe's own record is checked: every losing hold released, the winner's captured. Recorded locally by `pnpm demo:gif` in [holdfast-web](https://github.com/djwirz/holdfast-web), which fails if that check fails.
 
-**Live demo:** https://holdfast-web-production-9f4b6a45.up.railway.app (Stripe test mode: use card 4242 4242 4242 4242; no real money moves). The demo auctions run in rounds, so one is always open. The page is served from [holdfast-web](https://github.com/djwirz/holdfast-web), in front of this API.
+**Live demo:** https://holdfast-web-production-9f4b6a45.up.railway.app (Stripe test mode: use card 4242 4242 4242 4242; no real money moves). The demo auctions run in rounds, so one is always open. This repo is the API. The page is [holdfast-web](https://github.com/djwirz/holdfast-web), a separate service in front of it.
 
 **Status:** v1 is complete: every acceptance criterion in [spec §11](docs/spec.md#11-acceptance-criteria-v1-done-depth-3) is met. Deployed on Railway with two replicas ([docs/deploy.md](docs/deploy.md)), traced and alerted ([docs/runbook.md](docs/runbook.md)). Design: [docs/spec.md](docs/spec.md) and [docs/adr/](docs/adr/). How it was built: [docs/case-study.md](docs/case-study.md).
 
@@ -56,19 +56,12 @@ The real Stripe suite is by hand, never in CI. Put a test-mode key (`sk_test_…
 pnpm test:live               # real holds in your Stripe sandbox; skips without a key
 ```
 
-The page on http://localhost:5173, with two server instances behind a round-robin proxy on :3000. It uses the Stripe fake unless `.env.local` has test keys; with `DEV_SIGN_IN=1` the page offers a dev sign-in, no GitHub app needed:
+Run the API: two server instances behind a round-robin proxy on :3000. It uses the Stripe fake unless `.env.local` has test keys.
 
 ```bash
 pnpm dev
 ```
 
-End to end, as CI runs it (the fake), and the real-card flow by hand:
-
-```bash
-pnpm exec playwright install chromium   # once
-pnpm test:e2e
-pnpm test:e2e:stripe                    # needs sk_test_ and pk_test_ keys in .env.local
-pnpm demo:gif                           # re-records docs/demo.gif the same way (Docker for ffmpeg)
-```
+For the page, run `pnpm dev` in a checkout of [holdfast-web](https://github.com/djwirz/holdfast-web): it serves http://localhost:5173 and forwards `/api` to :3000. With `DEV_SIGN_IN=1` here, the page offers a dev sign-in, no GitHub app needed. The browser tests are there too.
 
 After changing `server/src/db/schema.ts`, run `pnpm db:generate` and commit the new migration in `server/drizzle/`.
