@@ -139,7 +139,7 @@ From then on everyone signs in again (cookies belong to one origin). The API ser
 
 **Rolling back:** the API has no page of its own to fall back to. For a bad UI release, redeploy an earlier deployment of the `holdfast-web` service. To go back to one service, first revert the change that removed the page, then point `APP_ORIGIN` and the GitHub callback URL at the API's domain again.
 
-**Checked on Railway:** the UI reaches the API over the private network, and a caller's own `X-Real-IP` and `X-Forwarded-For` don't reach the API. **Not yet seen:** a deploy from `holdfast-web` starting by itself. Watch the next merge there.
+**Checked on Railway:** the UI reaches the API over the private network, a caller's own `X-Real-IP` and `X-Forwarded-For` don't reach the API, and a merge to `holdfast-web`'s `main` deploys by itself (seen 2026-12-14, at `cf34d54`).
 
 ## Operating it
 - **Logs:** Railway → the app service → Deployments → a deploy → Logs. Each replica logs its own lines.

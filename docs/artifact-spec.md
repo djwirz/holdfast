@@ -74,13 +74,13 @@ This list is a result of the design, not a target for it. Every item is there be
   - Session cookies `HttpOnly` and `SameSite`.
   - Idempotency keys on every Stripe write.
   - gitleaks in CI.
-- **CI/CD:** every PR runs lint, typecheck, unit and integration tests (Postgres and Redis service containers), a short load test with the invariant checker, Playwright and gitleaks. Merges to `main` deploy.
+- **CI/CD:** every PR runs lint, typecheck, unit and integration tests (Postgres and Redis service containers), a short load test with the invariant checker, Playwright (on holdfast-web's PRs since ADR 0009) and gitleaks. Merges to `main` deploy.
 
 ## Depth target
 Current rung: 0 · Target rung: 3 (engineered)
 
 ## Build stack (in order)
-1. TypeScript on Node.js LTS, a pnpm workspace with Fastify on the server, React with Vite on the client, and zod shared between them (ADR 0005).
+1. TypeScript on Node.js LTS, a pnpm workspace with Fastify on the server, React with Vite on the client, and zod shared between them (ADR 0005). Since ADR 0009 the client is in holdfast-web, with its own copies of the types it needs.
 2. PostgreSQL through Drizzle (schema and migrations), with raw SQL where row locks need it; Redis for pub/sub fan-out.
 3. Stripe test mode: SetupIntent, manual-capture PaymentIntents, webhooks.
 4. Vitest, Testcontainers, Playwright, k6.
