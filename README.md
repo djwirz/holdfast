@@ -12,7 +12,7 @@ Two bidders, two browsers, two server instances, real Stripe test-mode card hold
 
 ## The Holdfast family
 
-One problem, that a bid counts only once a card hold covers it, solved twice behind one HTTP and SSE contract and one page, and recorded from outside. Stripe test mode and synthetic data throughout.
+One problem, that a bid counts only once a card hold covers it, solved twice behind one HTTP and SSE contract and one page, and recorded from outside. No real money and only synthetic data throughout.
 
 | Repo | What it is | See it |
 |---|---|---|
