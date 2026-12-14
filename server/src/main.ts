@@ -61,7 +61,6 @@ const app = await buildApp({
   cards: stripe ? stripeCards(db, stripe) : null,
   stripePublishableKey: config.STRIPE_PUBLISHABLE_KEY ?? null,
   stripeWebhook: config.STRIPE_WEBHOOK_SECRET ? { secret: config.STRIPE_WEBHOOK_SECRET } : null,
-  webDist: config.WEB_DIST ?? null,
   rateLimits: {
     bids: { max: config.BID_RATE_LIMIT, windowMs: 10_000 },
     auth: { max: config.AUTH_RATE_LIMIT, windowMs: 60_000 },

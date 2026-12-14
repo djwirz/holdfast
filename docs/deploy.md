@@ -18,24 +18,25 @@ Secrets go in Railway's variables, never in the repo, chat, logs or PR text.
    - Railway doesn't read `.railway/railway.ts` on its own. Apply it once the project is linked (step 5): `pnpm exec railway config plan`, check that nothing is destroyed, then `pnpm exec railway config apply`.
    - That sets the Dockerfile build, two replicas, the health check at `/api/healthz`, migrate and seed before each deploy, and deploying `main` only after CI passes.
 2. Add **Postgres** and **Redis** to the project (Railway's templates).
-3. On the app service, under **Networking**, generate a public domain. It's `APP_ORIGIN` below.
+3. On the app service, under **Networking**, generate a public domain. It's `<api-domain>` below.
+4. The page is served by a second service, [the UI service](#the-ui-service). `<ui-domain>` below is its domain, and `APP_ORIGIN` is `https://<ui-domain>`, so create it and give it a domain before setting variables.
 
 ### 3. GitHub sign-in
 Create a GitHub OAuth app (GitHub → Settings → Developer settings → OAuth Apps):
-- **Homepage URL:** the public domain.
-- **Authorization callback URL:** `https://<domain>/api/auth/github/callback`.
+- **Homepage URL:** `https://<ui-domain>`.
+- **Authorization callback URL:** `https://<ui-domain>/api/auth/github/callback`.
 
 ### 4. Stripe webhook (test mode)
 **The easy way:** run this, using the test key in `.env.local`:
 
 ```bash
-pnpm stripe:webhook --domain <domain>
+pnpm stripe:webhook --domain <api-domain>
 ```
 
 It creates the endpoint with the four events below and writes its signing secret into `.env.railway` as `STRIPE_WEBHOOK_SECRET` without showing it. Stripe reveals that secret only once, when the endpoint is created. If an endpoint for the URL already exists, the script leaves it alone and says where its secret is.
 
 **By hand:** in the Stripe dashboard (test mode) → Developers → Webhooks, add an endpoint:
-- **URL:** `https://<domain>/api/stripe/webhook`.
+- **URL:** `https://<api-domain>/api/stripe/webhook`.
 - **Events:** `payment_intent.amount_capturable_updated`, `payment_intent.canceled`, `payment_intent.succeeded`, `payment_intent.payment_failed`.
 
 Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
@@ -56,8 +57,8 @@ The Railway CLI is a pinned dev dependency, so `pnpm install` brings it; Homebre
 ```bash
 pnpm exec railway login
 pnpm exec railway link    # pick the project and environment
-pnpm railway:env --service <app service name> --domain <domain> --dry-run
-pnpm railway:env --service <app service name> --domain <domain>
+pnpm railway:env --service <app service name> --domain <ui-domain> --dry-run
+pnpm railway:env --service <app service name> --domain <ui-domain>
 ```
 
 What the script does:
@@ -72,7 +73,7 @@ The table below is what it sets, for setting them by hand instead.
 | Variable | What it is | Where it comes from |
 |---|---|---|
 | `NODE_ENV` | `production` | type it |
-| `APP_ORIGIN` | the public origin, `https://…` (no trailing slash) | step 2 |
+| `APP_ORIGIN` | the UI's public origin, `https://…` (no trailing slash) | the UI service |
 | `DATABASE_URL` | Postgres on the private network | a reference to the Postgres service's `DATABASE_URL` |
 | `REDIS_URL` | Redis on the private network | a reference to the Redis service's `REDIS_URL` |
 | `SESSION_SECRET` | keys bidder aliases; 32+ random characters | e.g. `openssl rand -base64 48`, pasted straight into Railway |
@@ -83,17 +84,17 @@ The table below is what it sets, for setting them by hand instead.
 | `OUTBOX_INTERVAL_MS`, `LIFECYCLE_INTERVAL_MS` | `250` and `1000`: polling with two replicas | type them |
 | `DEMO_ROUNDS` | `1`: each demo auction reopens in a new round once the last has ended, so the demo is never empty | `pnpm railway:env` |
 
-`PORT` is set by Railway. `WEB_DIST` is set in the image. `DEV_SIGN_IN` must not be set: the server refuses to start with it in production.
+`PORT` is set by Railway. `DEV_SIGN_IN` must not be set: the server refuses to start with it in production.
 
 ### 6. Deploy on merge
 - In the app service's settings, set the deploy branch to `main` and turn on **Wait for CI**. Railway then deploys only commits whose GitHub checks passed.
-- In the GitHub repository, add the variable `SMOKE_URL` (Settings → Secrets and variables → Actions → Variables) with the public origin. The smoke workflow runs after each successful deploy.
+- In the GitHub repository, add the variable `SMOKE_URL` (Settings → Secrets and variables → Actions → Variables) with `https://<api-domain>`. The smoke workflow runs after each successful deploy.
 
 ## The UI service
 
 `holdfast-web` serves the page from [its own repo](https://github.com/djwirz/holdfast-web) and forwards `/api/*` to the API (ADR 0008). Its public origin, https://holdfast-web-production-9f4b6a45.up.railway.app, is the demo's, and the API's `APP_ORIGIN`.
 
-`pnpm railway:env` sets `APP_ORIGIN` from `--domain`, so give it the UI's domain. With the API's, it would undo the cutover.
+`pnpm railway:env` sets `APP_ORIGIN` from `--domain`, so give it the UI's domain. With the API's, every write from the page would be refused (403).
 
 The steps below created and cut over the service on 2026-12-14, and are how to do it again. Merging a declaration creates nothing: these steps do. Run them from a linked checkout of `main`.
 
@@ -134,22 +135,18 @@ The steps below created and cut over the service on 2026-12-14, and are how to d
 2. In the GitHub OAuth app, set the callback URL to the UI's origin followed by `/api/auth/github/callback`, and the homepage URL to the origin.
 3. Sign in on the UI's origin and place a bid.
 
-From then on the API's own page can read but not write, and everyone signs in again (cookies belong to one origin). The Stripe webhook and the `SMOKE_URL` variable stay on the API's domain.
+From then on everyone signs in again (cookies belong to one origin). The API serves no page and redirects a browser's page requests to `APP_ORIGIN` (ADR 0009). The Stripe webhook and the `SMOKE_URL` variable stay on the API's domain.
 
-**Roll back:** restore the callback URL to `https://holdfast-production-ba968615.up.railway.app/api/auth/github/callback`, and run:
-
-```bash
-pnpm exec railway variable set APP_ORIGIN=https://holdfast-production-ba968615.up.railway.app --service holdfast
-```
+**Rolling back:** the API has no page of its own to fall back to. For a bad UI release, redeploy an earlier deployment of the `holdfast-web` service. To go back to one service, first revert the change that removed the page, then point `APP_ORIGIN` and the GitHub callback URL at the API's domain again.
 
 **Checked on Railway:** the UI reaches the API over the private network, and a caller's own `X-Real-IP` and `X-Forwarded-For` don't reach the API. **Not yet seen:** a deploy from `holdfast-web` starting by itself. Watch the next merge there.
 
 ## Operating it
 - **Logs:** Railway → the app service → Deployments → a deploy → Logs. Each replica logs its own lines.
-- **Smoke test by hand:** run this with the public origin:
+- **Smoke test by hand:** run this with the API's public origin. The page's smoke test is a workflow in holdfast-web.
 
   ```bash
-  SMOKE_URL=https://<domain> pnpm test:smoke
+  SMOKE_URL=https://<api-domain> pnpm test:smoke
   ```
 - **Migrations** run before every deploy (`server/src/predeploy.ts`: migrations, then the seed). If one fails, the deploy stops and the previous one keeps serving.
 - **Changing deploy settings:** edit `.railway/railway.ts` in a PR, then run `pnpm exec railway config plan` and `pnpm exec railway config apply`. The file describes the whole project, so leaving something out deletes it; the plan shows any destruction, and apply refuses it unless confirmed. Variables aren't in the file: change them in Railway or with `pnpm railway:env`.

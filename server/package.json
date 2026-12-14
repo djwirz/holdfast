@@ -25,7 +25,6 @@
     "@fastify/cookie": "11.1.5",
     "@fastify/otel": "1.0.2",
     "@fastify/rate-limit": "11.3.0",
-    "@fastify/static": "11.0.0",
     "@holdfast/shared": "workspace:*",
     "@opentelemetry/api": "1.10.0",
     "@opentelemetry/exporter-metrics-otlp-proto": "0.302.0",

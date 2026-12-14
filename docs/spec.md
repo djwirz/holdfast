@@ -51,7 +51,7 @@ It shows TypeScript and Node.js on a real server, PostgreSQL transactions and lo
   - The outbox and reconciler (they're what make "no orphaned holds" true).
   - Webhook signature checks.
   - The two-instance fan-out.
-  - The Playwright two-bidder test.
+  - The Playwright two-bidder test (in holdfast-web since ADR 0009).
   - The trace.
   - The budget alarm.
 
@@ -141,7 +141,7 @@ Every API path is under `/api` (slice 4b), so page routes such as `/auctions/:id
 - **Creating auctions.** No public endpoint in v1. A seed script creates them through the same validated function the admin page would use (if it's built), so the one-day limit and the rules above hold either way.
 - `POST /stripe/webhook`: Stripe only, signature verified.
 - `GET /auth/github`, `GET /auth/github/callback`, `POST /auth/logout`: GitHub OAuth sign-in.
-- Schemas live in a shared zod package, used by both server and client.
+- Schemas live in a shared zod package here. The page, in [holdfast-web](https://github.com/djwirz/holdfast-web), holds copies of the types it needs (ADR 0009).
 
 ## 7. Invariants and failure modes
 
@@ -187,7 +187,8 @@ Ordering note: commit order, not click order, decides ties. A bidder who clicked
 
 ## 9. Security
 - Secrets (Stripe secret and webhook keys, GitHub OAuth secret, session secret) live in the host's secret store and never reach the client or logs.
-- **Production config** is checked at startup: `APP_ORIGIN` must be `https://` (session cookies are `Secure` there), `DEV_SIGN_IN` is refused, Stripe keys must be test mode, and the server won't start without the built page when `WEB_DIST` is set, so a bad deploy fails its health check instead of going live.
+- **Production config** is checked at startup: `APP_ORIGIN` must be `https://` (session cookies are `Secure` there), `DEV_SIGN_IN` is refused, and Stripe keys must be test mode, so a bad deploy fails its health check instead of going live.
+- The API serves no page. A browser's `GET` or `HEAD` outside `/api` is redirected (`302`) to the same path and query on `APP_ORIGIN` (ADR 0009); the target host is never taken from the request.
 - Webhook signatures are verified on the raw body.
 - Sessions use `HttpOnly`, `Secure`, `SameSite=Lax` cookies, plus an origin check on state-changing requests (`Origin` must equal `APP_ORIGIN`). The cookie carries 32 random bytes and the `sessions` table stores only their SHA-256, so a database copy can't be replayed as a sign-in.
 - GitHub OAuth asks for no scopes (public profile only) and checks a `state` cookie on the callback.
@@ -206,27 +207,26 @@ Ordering note: commit order, not click order, decides ties. A bidder who clicked
   - **Failure tests:** Redis stopped mid-auction (bids still commit, and a client resumes from `Last-Event-ID`), and a capture that fails at close (the auction stays `closed` and the alert fires).
   - The **fan-out test** runs two server instances, bids against one and listens on the other.
 - **Stripe fake:** an in-process implementation of the PaymentIntent subset used, with injected latency, declines, errors after authorizing, `409`s for a key in flight and replayed `500`s (ADR 0006). An opt-in suite, `pnpm test:live` (`server/test/live/`), runs the same contract against real test mode with the key from `.env.local`, plus a bid war and a burst of ten bids checked by the invariant checker against Stripe's own list of intents. It skips without a `sk_test_` key, is never in CI, and is run by hand before each payment-touching merge.
-- **E2E:** Playwright with two browser contexts, sign-in stubbed in test mode, the Stripe test card, a bid war and the close. It runs against the local stack in CI and as a smoke test after deploy. It also runs an axe accessibility check on the auction page and checks that price changes are announced through `aria-live` (artifact spec).
-  - `pnpm test:e2e` (CI and local): two instances behind the round-robin proxy, the built page, the fake. A bid war through to the close, axe on the home and auction pages, the live region, and a keyboard-only bid.
-  - `pnpm test:e2e:stripe` (by hand, like `pnpm test:live`): card setup in Stripe's iframe against real test mode, a bid with a real hold, and a card that saves but declines when charged.
+- **E2E:** Playwright with two browser contexts, sign-in stubbed in test mode, a bid war and the close, plus an axe accessibility check and a check that price changes are announced through `aria-live` (artifact spec). These live in [holdfast-web](https://github.com/djwirz/holdfast-web) (ADR 0009), which runs them against this repo at a pinned commit and also holds the by-hand real-card test.
+  - After each deploy, `pnpm test:smoke` (`scripts/smoke.smoke.ts`) checks the API through its public edge: health, a live stream and the page redirect.
 - **Load:** k6 scenarios against the local stack. A short run with the checker on every PR; the bigger runs by hand, with the chart in the README.
   - `load/storm.ts` (k6 2.3.0, in Docker): bidders on their own sessions fire bids near-simultaneously through the round-robin proxy, on a stale view of the price, resending some keys, while the auction ends partway through. `pnpm load:stack` runs the target: two instances plus the shared Stripe fake, with latency, declines, lost responses, replayed `500`s and failing cancels injected. `pnpm load` seeds an auction, runs the storm, then the checker.
   - The checker CLI (`server/src/check-invariants.ts`) waits until the auction has closed and everything has settled, then checks all five invariants against the database and the fake's own record. It fails on any violation, any outbox row that gave up, or a run where no bid was accepted. k6 fails if fewer than 90% of planned bids got an outcome. A run where nothing happened proves nothing.
   - CI runs 30 bidders × 10 bids on a 20-second auction. The README chart comes from a by-hand run of 200 × 15.
-  - **Shared fake.** The instances share one Stripe fake over HTTP (`server/src/payments/fake-server.ts`). With a fake per process, a hold placed through one instance was unknown to the other, so its cancellation failed and the hold stayed open. That broke invariant 4 in our own two-instance setup, and the end-to-end test now runs the checker too.
-- **CI on every PR:** lint, typecheck, unit, integration, short load and checker, Playwright, gitleaks. Merges to `main` deploy after the same checks.
+  - **Shared fake.** The instances share one Stripe fake over HTTP (`server/src/payments/fake-server.ts`). With a fake per process, a hold placed through one instance was unknown to the other, so its cancellation failed and the hold stayed open. That broke invariant 4 in our own two-instance setup, and holdfast-web's end-to-end test runs the checker too.
+- **CI on every PR:** lint, typecheck, unit, integration, short load and checker, gitleaks. Merges to `main` deploy after the same checks.
 
 ### Local development
-`docker compose up` brings up Postgres and Redis, and `pnpm dev` runs two server instances behind a tiny proxy plus the client. (`pnpm dev:server` runs only the two instances and the round-robin proxy on :3000; `pnpm dev` adds Vite on :5173, which proxies `/api` to it.) The Stripe fake is the default. Set Stripe test keys in `.env.local` to use real test mode, and run `stripe listen` to forward webhooks.
+`docker compose up` brings up Postgres and Redis, and `pnpm dev` runs two server instances behind a tiny round-robin proxy on :3000. For the page, run holdfast-web's `pnpm dev`: Vite on :5173, which proxies `/api` to :3000 (`APP_ORIGIN=http://localhost:5173` here). The Stripe fake is the default. Set Stripe test keys in `.env.local` to use real test mode, and run `stripe listen` to forward webhooks.
 
-**Deployed** (slice 5, ADR 0007): Railway runs the `Dockerfile` image as two replicas with Postgres and Redis on its private network. The server serves the built page itself, so page and API share one origin. `.railway/railway.ts` (Railway's infrastructure-as-code file) holds the deploy settings: two replicas, the health check, and migrate and seed before each deploy. Railway deploys `main` once CI passes, and `.github/workflows/smoke.yml` runs `pnpm test:smoke` against every successful deploy. The account steps, variables and rollback are in `docs/deploy.md`.
+**Deployed** (slice 5, ADR 0007): Railway runs the `Dockerfile` image as two replicas with Postgres and Redis on its private network. `.railway/railway.ts` (Railway's infrastructure-as-code file) holds the deploy settings: two replicas, the health check, and migrate and seed before each deploy. Railway deploys `main` once CI passes, and `.github/workflows/smoke.yml` runs `pnpm test:smoke` against every successful deploy. The account steps, variables and rollback are in `docs/deploy.md`.
 
-A second service, `holdfast-web`, is declared in the same file (ADR 0008): the page from [its own repo](https://github.com/djwirz/holdfast-web), one replica, forwarding `/api/*` to the API over the private network. Its origin is the demo's and the API's `APP_ORIGIN`, so the page the API still serves can read but not write.
+A second service, `holdfast-web`, is declared in the same file (ADR 0008): the page from [its own repo](https://github.com/djwirz/holdfast-web), one replica, forwarding `/api/*` to the API over the private network, so the browser sees one origin. Its origin is the demo's and the API's `APP_ORIGIN`.
 
 ## 11. Acceptance criteria (v1 "done", depth 3)
-1. **Live demo:** deployed in `demo`. Two people in two browsers can bid against each other and see updates live. Holds appear and are released in the Stripe test dashboard, and the winner is captured at close. A GIF of this is in the README, recorded by `pnpm demo:gif` against two instances and real Stripe test mode; the run fails unless Stripe's record shows the losing holds released and the winner captured (slice 7).
+1. **Live demo:** deployed in `demo`. Two people in two browsers can bid against each other and see updates live. Holds appear and are released in the Stripe test dashboard, and the winner is captured at close. A GIF of this is in the README, recorded by holdfast-web's `pnpm demo:gif` against two instances and real Stripe test mode; the run fails unless Stripe's record shows the losing holds released and the winner captured (slice 7).
 2. **Correct under load:** the k6 storm with the invariant checker shows zero violations, and the README has the chart and an honest throughput figure in words.
-3. **Tests and CI:** every automated category in §10 runs on each PR. The real-test-mode Stripe suite and the bigger k6 runs are by hand, as §10 says. Deploys come only from `main`.
+3. **Tests and CI:** every automated category in §10 runs on each PR (the browser tests on holdfast-web's). The real-test-mode Stripe suite and the bigger k6 runs are by hand, as §10 says. Deploys come only from `main`.
 4. **Traced:** a picture of one bid's trace end to end, across two instances, is in the README. It's drawn from the trace data (`scripts/trace-chart.ts`) rather than screenshotted, so anyone can redraw it from a trace id (Dan, slice 6b).
 5. **Ops:** the alerts in §8 exist and each has been fired once on purpose. `docs/runbook.md` covers each one, and the budget alarm existed before the first deploy.
 6. **Record:** ADRs for every expensive decision, and each PR says how AI was used and what it got wrong.
