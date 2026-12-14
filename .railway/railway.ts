@@ -43,8 +43,29 @@ export default defineRailway(() => {
     replicas: { 'us-west2': 2 },
   });
 
+  // The UI (ADR 0008): the page from its own repo, served by Caddy, which forwards /api/* to
+  // the API over the private network. One replica: it holds no state. Its
+  // variables are set in Railway like the API's (docs/deploy.md).
+  const holdfastWeb = service('holdfast-web', {
+    source: github('djwirz/holdfast-web', {
+      branch: 'main',
+      checkSuites: true,
+      upstreamUrl: 'https://github.com/djwirz/holdfast-web',
+    }),
+    build: { builder: 'DOCKERFILE', dockerfilePath: 'Dockerfile.web' },
+    deploy: {
+      // The page's own health, so deploying it doesn't need the API up.
+      healthcheckPath: '/_ui/healthz',
+      healthcheckTimeout: 60,
+      restartPolicyMaxRetries: 5,
+      // As for the API: open event streams pass through here too.
+      drainingSeconds: 10,
+    },
+    replicas: { 'us-west2': 1 },
+  });
+
   return project('perceptive-reflection', {
     variables: { managed: false },
-    resources: [Postgres, holdfast, Redis, redisVolume, postgresVolume],
+    resources: [Postgres, holdfast, holdfastWeb, Redis, redisVolume, postgresVolume],
   });
 });

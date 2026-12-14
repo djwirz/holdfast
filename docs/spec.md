@@ -221,6 +221,8 @@ Ordering note: commit order, not click order, decides ties. A bidder who clicked
 
 **Deployed** (slice 5, ADR 0007): Railway runs the `Dockerfile` image as two replicas with Postgres and Redis on its private network. The server serves the built page itself, so page and API share one origin. `.railway/railway.ts` (Railway's infrastructure-as-code file) holds the deploy settings: two replicas, the health check, and migrate and seed before each deploy. Railway deploys `main` once CI passes, and `.github/workflows/smoke.yml` runs `pnpm test:smoke` against every successful deploy. The account steps, variables and rollback are in `docs/deploy.md`.
 
+A second service, `holdfast-web`, is declared in the same file (ADR 0008): the page from [its own repo](https://github.com/djwirz/holdfast-web), one replica, forwarding `/api/*` to the API over the private network. Until the cutover in `docs/deploy.md`, the API's own page is the demo.
+
 ## 11. Acceptance criteria (v1 "done", depth 3)
 1. **Live demo:** deployed in `demo`. Two people in two browsers can bid against each other and see updates live. Holds appear and are released in the Stripe test dashboard, and the winner is captured at close. A GIF of this is in the README, recorded by `pnpm demo:gif` against two instances and real Stripe test mode; the run fails unless Stripe's record shows the losing holds released and the winner captured (slice 7).
 2. **Correct under load:** the k6 storm with the invariant checker shows zero violations, and the README has the chart and an honest throughput figure in words.
