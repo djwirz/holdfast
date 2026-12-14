@@ -30,15 +30,15 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@railway/cli": "5.77.1",
-    "@types/node": "^26.6.11",
+    "@railway/cli": "5.80.5",
+    "@types/node": "^26.6.12",
     "eslint": "^10.16.0",
     "fast-check": "^4.11.0",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
-    "railway": "3.20.3",
+    "railway": "3.22.0",
     "typescript": "6.0.3",
-    "typescript-eslint": "^8.74.0",
+    "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
   }
 }

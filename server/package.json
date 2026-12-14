@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@fastify/cookie": "11.1.5",
-    "@fastify/otel": "1.0.2",
+    "@fastify/otel": "1.0.3",
     "@fastify/rate-limit": "11.3.0",
     "@holdfast/shared": "workspace:*",
     "@opentelemetry/api": "1.10.0",
@@ -39,11 +39,11 @@
     "@opentelemetry/sdk-node": "0.302.0",
     "@opentelemetry/semantic-conventions": "1.45.0",
     "drizzle-orm": "^0.45.4",
-    "fastify": "5.12.8",
+    "fastify": "5.12.9",
     "import-in-the-middle": "3.7.1",
     "ioredis": "6.1.1",
     "pg": "^8.23.1",
-    "stripe": "23.2.0",
+    "stripe": "23.3.0",
     "zod": "4.6.7"
   }
 }
