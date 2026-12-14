@@ -1,6 +1,6 @@
 # Deploying the demo
 
-The demo runs on Railway (ADR 0007): one service with two replicas built from the `Dockerfile`, plus Railway Postgres and Redis. Deploy settings are in `.railway/railway.ts`, Railway's infrastructure-as-code file. This page covers what only a person with the accounts can do, and how to operate it.
+The demo runs on Railway (ADR 0007): the API, two replicas built from the `Dockerfile`, plus Railway Postgres and Redis. A second service for the page is declared beside it (ADR 0008; see [The UI service](#the-ui-service)). Deploy settings are in `.railway/railway.ts`, Railway's infrastructure-as-code file. This page covers what only a person with the accounts can do, and how to operate it.
 
 Secrets go in Railway's variables, never in the repo, chat, logs or PR text.
 
@@ -88,6 +88,57 @@ The table below is what it sets, for setting them by hand instead.
 ### 6. Deploy on merge
 - In the app service's settings, set the deploy branch to `main` and turn on **Wait for CI**. Railway then deploys only commits whose GitHub checks passed.
 - In the GitHub repository, add the variable `SMOKE_URL` (Settings → Secrets and variables → Actions → Variables) with the public origin. The smoke workflow runs after each successful deploy.
+
+## The UI service
+
+`holdfast-web` serves the page from [its own repo](https://github.com/djwirz/holdfast-web) and forwards `/api/*` to the API (ADR 0008). Merging its declaration creates nothing: these steps do. Run them from a linked checkout of `main`.
+
+### Create it
+1. In GitHub → Settings → Applications → Railway → Configure, make sure the app can access `djwirz/holdfast-web`.
+2. Preview, after `git pull` and `pnpm install`:
+
+   ```bash
+   pnpm exec railway config plan
+   ```
+
+   Expect `1 to add, 0 to change, 0 to destroy`. Stop if it says anything else.
+3. Apply it:
+
+   ```bash
+   pnpm exec railway config apply
+   ```
+
+   The first deploy is expected to fail its health check: the service has no `API_HOST` yet.
+4. Set its variables (none is a secret; Railway resolves the reference), which redeploys it:
+
+   ```bash
+   pnpm exec railway variable set 'API_HOST=${{holdfast.RAILWAY_PRIVATE_DOMAIN}}' API_PORT=8080 PORT=8080 --service holdfast-web
+   ```
+5. Give it a public domain, and note what it prints:
+
+   ```bash
+   pnpm exec railway domain --service holdfast-web --port 8080
+   ```
+6. In holdfast-web, run the **Smoke test a deployed UI** workflow (Actions tab) with that `https://` origin. It reads and streams through the proxy. Bidding and sign-in don't work there yet: the API refuses writes from an origin that isn't `APP_ORIGIN` (403).
+
+### Cut over
+1. Point `APP_ORIGIN` at the UI, which redeploys the API:
+
+   ```bash
+   pnpm exec railway variable set 'APP_ORIGIN=https://${{holdfast-web.RAILWAY_PUBLIC_DOMAIN}}' --service holdfast
+   ```
+2. In the GitHub OAuth app, set the callback URL to the UI's origin followed by `/api/auth/github/callback`, and the homepage URL to the origin.
+3. Sign in on the UI's origin and place a bid.
+
+From then on the API's own page can read but not write, and everyone signs in again (cookies belong to one origin). The Stripe webhook and the `SMOKE_URL` variable stay on the API's domain.
+
+**Roll back:** restore the callback URL to `https://holdfast-production-ba968615.up.railway.app/api/auth/github/callback`, and run:
+
+```bash
+pnpm exec railway variable set APP_ORIGIN=https://holdfast-production-ba968615.up.railway.app --service holdfast
+```
+
+**Not yet tried on Railway:** the private network path (the API listens on IPv4 only, and Caddy also looks up IPv6 addresses), the edge overwriting a caller's `X-Real-IP`, and deploys from `holdfast-web` starting by themselves. Watch for all three at step 6 and on the next holdfast-web merge.
 
 ## Operating it
 - **Logs:** Railway → the app service → Deployments → a deploy → Logs. Each replica logs its own lines.
