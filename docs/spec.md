@@ -1,6 +1,6 @@
 # Holdfast: spec
 
-Status: Draft for PR #1 · Date: 2026-11-22 · Owner: Dan
+Status: v1 built (§11) · First drafted: 2026-11-22 · Owner: Dan
 
 ## 1. Problem
 
