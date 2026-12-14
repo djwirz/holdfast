@@ -10,7 +10,18 @@ Two bidders, two browsers, two server instances, real Stripe test-mode card hold
 
 **Status:** v1 is complete: every acceptance criterion in [spec §11](docs/spec.md#11-acceptance-criteria-v1-done-depth-3) is met. Deployed on Railway with two replicas ([docs/deploy.md](docs/deploy.md)), traced and alerted ([docs/runbook.md](docs/runbook.md)). Design: [docs/spec.md](docs/spec.md) and [docs/adr/](docs/adr/). How it was built: [docs/case-study.md](docs/case-study.md).
 
-Holdfast has a second implementation, [holdfast-ex](https://github.com/djwirz/holdfast-ex): the same problem in Elixir/OTP, built to the same HTTP and SSE contract and running Holdfast's page and storm unchanged. [bid-storm](https://github.com/djwirz/bid-storm) records a storm against both from outside, and its [comparison page](https://bid-storm.pages.dev/comparison) reports seven recordings, six usable, with no winner claimed: it is one laptop and few runs.
+## The Holdfast family
+
+One problem, that a bid counts only once a card hold covers it, solved twice behind one HTTP and SSE contract and one page, and recorded from outside. Stripe test mode and synthetic data throughout.
+
+| Repo | What it is | See it |
+|---|---|---|
+| [holdfast](https://github.com/djwirz/holdfast) (this repo) | The problem solved in TypeScript, Postgres and Redis: a row lock orders the bids, an outbox and a reconciler settle the holds | [live demo](https://holdfast-web-production-9f4b6a45.up.railway.app) |
+| [holdfast-ex](https://github.com/djwirz/holdfast-ex) | The same contract built again in Elixir/OTP: a process per auction, an append-only event log, holds derived from state | [live demo](https://holdfast-web-production-aa99a8ad.up.railway.app) |
+| [holdfast-web](https://github.com/djwirz/holdfast-web) | The one page, deployed as its own service in front of either | both demos |
+| [bid-storm](https://github.com/djwirz/bid-storm) | Records a storm of bids from outside and shows it in data; compares the two as run on one laptop, with no winner claimed | [a recorded storm](https://bid-storm.pages.dev), [the comparison](https://bid-storm.pages.dev/comparison) |
+
+holdfast-ex also runs this repo's load storm unchanged. The comparison has seven recordings, six usable, five of the twelve planned slots empty, no winner claimed.
 
 ## Correct under load
 
