@@ -6,7 +6,7 @@ Real-time auctions where a bid counts only once a Stripe authorization hold cove
 
 Two bidders, two browsers, two server instances, real Stripe test-mode card holds. Each bid shows up live on the other page, and at the close Stripe's own record is checked: every losing hold released, the winner's captured. Recorded locally by `pnpm demo:gif`, which fails if that check fails.
 
-**Live demo:** https://holdfast-production-ba968615.up.railway.app (Stripe test mode: use card 4242 4242 4242 4242; no real money moves). The demo auctions run in rounds, so one is always open.
+**Live demo:** https://holdfast-web-production-9f4b6a45.up.railway.app (Stripe test mode: use card 4242 4242 4242 4242; no real money moves). The demo auctions run in rounds, so one is always open. The page is served from [holdfast-web](https://github.com/djwirz/holdfast-web), in front of this API.
 
 **Status:** v1 is complete: every acceptance criterion in [spec §11](docs/spec.md#11-acceptance-criteria-v1-done-depth-3) is met. Deployed on Railway with two replicas ([docs/deploy.md](docs/deploy.md)), traced and alerted ([docs/runbook.md](docs/runbook.md)). Design: [docs/spec.md](docs/spec.md) and [docs/adr/](docs/adr/). How it was built: [docs/case-study.md](docs/case-study.md).
 

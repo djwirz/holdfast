@@ -1,6 +1,6 @@
 # Deploying the demo
 
-The demo runs on Railway (ADR 0007): the API, two replicas built from the `Dockerfile`, plus Railway Postgres and Redis. A second service for the page is declared beside it (ADR 0008; see [The UI service](#the-ui-service)). Deploy settings are in `.railway/railway.ts`, Railway's infrastructure-as-code file. This page covers what only a person with the accounts can do, and how to operate it.
+The demo runs on Railway (ADR 0007): the API, two replicas built from the `Dockerfile`, plus Railway Postgres and Redis. A second service beside it serves the page (ADR 0008; see [The UI service](#the-ui-service)). Deploy settings are in `.railway/railway.ts`, Railway's infrastructure-as-code file. This page covers what only a person with the accounts can do, and how to operate it.
 
 Secrets go in Railway's variables, never in the repo, chat, logs or PR text.
 
@@ -91,7 +91,11 @@ The table below is what it sets, for setting them by hand instead.
 
 ## The UI service
 
-`holdfast-web` serves the page from [its own repo](https://github.com/djwirz/holdfast-web) and forwards `/api/*` to the API (ADR 0008). Merging its declaration creates nothing: these steps do. Run them from a linked checkout of `main`.
+`holdfast-web` serves the page from [its own repo](https://github.com/djwirz/holdfast-web) and forwards `/api/*` to the API (ADR 0008). Its public origin, https://holdfast-web-production-9f4b6a45.up.railway.app, is the demo's, and the API's `APP_ORIGIN`.
+
+`pnpm railway:env` sets `APP_ORIGIN` from `--domain`, so give it the UI's domain. With the API's, it would undo the cutover.
+
+The steps below created and cut over the service on 2026-12-14, and are how to do it again. Merging a declaration creates nothing: these steps do. Run them from a linked checkout of `main`.
 
 ### Create it
 1. In GitHub → Settings → Applications → Railway → Configure, make sure the app can access `djwirz/holdfast-web`.
@@ -138,7 +142,7 @@ From then on the API's own page can read but not write, and everyone signs in ag
 pnpm exec railway variable set APP_ORIGIN=https://holdfast-production-ba968615.up.railway.app --service holdfast
 ```
 
-**Not yet tried on Railway:** the private network path (the API listens on IPv4 only, and Caddy also looks up IPv6 addresses), the edge overwriting a caller's `X-Real-IP`, and deploys from `holdfast-web` starting by themselves. Watch for all three at step 6 and on the next holdfast-web merge.
+**Checked on Railway:** the UI reaches the API over the private network, and a caller's own `X-Real-IP` and `X-Forwarded-For` don't reach the API. **Not yet seen:** a deploy from `holdfast-web` starting by itself. Watch the next merge there.
 
 ## Operating it
 - **Logs:** Railway → the app service → Deployments → a deploy → Logs. Each replica logs its own lines.
