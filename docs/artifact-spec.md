@@ -1,6 +1,6 @@
 # Artifact spec: Holdfast
 
-Filled from the kit's `templates/artifact-spec.md` before any agent builds code. Draft for PR #1, 2026-11-22.
+Filled from the kit's `templates/artifact-spec.md` before any agent builds code. Draft for PR #1, 2026-11-22. Since 2026-12-14 the browser tests (the Playwright E2E with two bidders) and the demo GIF script live in `djwirz/holdfast-web`, along with the page (ADR 0008 and ADR 0009; see `docs/case-study.md`), where this draft says they are here.
 
 ## One line
 A live auction site where your bid only counts once your card's hold covers it, so the winner can always pay and nobody's bid is lost to a race.
