@@ -156,8 +156,10 @@ describe('reconcileOnce', () => {
     const lockTaken = new Promise<void>((resolve) => {
       locked = resolve;
     });
+    // NO KEY UPDATE, not UPDATE: it blocks the deciders' FOR UPDATE but not the foreign-key
+    // check (FOR KEY SHARE) that placing the bid's row needs.
     const holder = db.transaction(async (tx) => {
-      await tx.execute(sql`select 1 from auctions where id = ${auction.id} for update`);
+      await tx.execute(sql`select 1 from auctions where id = ${auction.id} for no key update`);
       locked();
       await gate;
     });
