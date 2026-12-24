@@ -139,14 +139,50 @@ describe('reconcileOnce', () => {
   });
 
   it('decides a bid once when the handler and the reconciler race for it', async () => {
-    const payments = new FakePayments({ latency: () => 100 });
+    // Both deciders must reach the decision at the same moment, so the test holds the auction
+    // row lock until each is waiting on it. No sleeps: nothing here depends on how fast the
+    // machine is. (A reconciler that starts while the handler's authorize is still in flight
+    // is refused by the fake as idempotency_key_in_use and decides nothing, so it can't be
+    // started early.)
+    const payments = new FakePayments({ latency: () => 50 });
     const auction = await openAuction(db);
     const deps = { db, payments };
+
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let locked = () => {};
+    const lockTaken = new Promise<void>((resolve) => {
+      locked = resolve;
+    });
+    const holder = db.transaction(async (tx) => {
+      await tx.execute(sql`select 1 from auctions where id = ${auction.id} for update`);
+      locked();
+      await gate;
+    });
+    await lockTaken;
+
+    const lockWaiters = async () => {
+      const r = await db.execute<{ n: number }>(sql`
+        select count(*)::int as n from pg_stat_activity
+         where datname = current_database() and wait_event_type = 'Lock'
+           and query ilike '%from auctions a where a.id =%for update%'`);
+      return r.rows[0]?.n ?? 0;
+    };
+
     const pending = await placeBid(deps, input(auction.id, 0, 2_000), { deadlineMs: 10 });
     expect(pending.status).toBe('pending');
-    // The handler is still waiting on its authorization; the reconciler takes the bid too.
-    await reconcileOnce(deps, { staleAfterMs: 0 });
-    await new Promise((r) => setTimeout(r, 150));
+    // The handler's hold is placed and it is now waiting for the lock.
+    await waitFor(async () => (await lockWaiters()) === 1);
+    // The reconciler replays the authorization (a settled key) and queues for the same lock.
+    const reconciled = reconcileOnce(deps, { staleAfterMs: 0 });
+    await waitFor(async () => (await lockWaiters()) === 2);
+
+    release();
+    await holder;
+    expect(await reconciled).toMatchObject({ resumed: 1, stillPending: 0 });
+    await waitFor(async () => (await lockWaiters()) === 0);
 
     const [after] = await db.select().from(bids).where(eq(bids.id, pending.id));
     expect(after).toMatchObject({ status: 'accepted', auctionVersion: 1 });
@@ -159,3 +195,11 @@ describe('reconcileOnce', () => {
     await clean(payments, auction.id);
   });
 });
+
+async function waitFor(condition: () => Promise<boolean>, timeoutMs = 10_000): Promise<void> {
+  const start = Date.now();
+  while (!(await condition())) {
+    if (Date.now() - start > timeoutMs) throw new Error('timed out waiting');
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}
