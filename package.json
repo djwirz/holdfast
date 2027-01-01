@@ -33,7 +33,7 @@
     "@railway/cli": "5.80.5",
     "@types/node": "^26.6.12",
     "eslint": "^10.16.0",
-    "fast-check": "^4.11.0",
+    "fast-check": "^5.0.1",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
     "railway": "3.22.0",
